@@ -1,0 +1,163 @@
+@font-face { font-family: Anybody; src: url(fonts/anybody.woff2) format('woff2'); font-weight: 800; font-stretch: 50% 150%; font-display: block; }
+/* The same file held at one width, because a canvas cannot choose a width by itself. */
+@font-face { font-family: 'Anybody Narrow'; src: url(fonts/anybody.woff2) format('woff2'); font-weight: 800; font-stretch: 78%; font-display: block; }
+@font-face { font-family: 'Anybody Wide'; src: url(fonts/anybody.woff2) format('woff2'); font-weight: 800; font-stretch: 150%; font-display: block; }
+@font-face { font-family: 'Martian Mono'; src: url(fonts/martian-mono.woff2) format('woff2'); font-weight: 500; font-stretch: 87.5%; font-display: block; }
+
+@font-face { font-family: 'Playfair Display'; src: url(fonts/playfair-display.woff2) format('woff2'); font-weight: 500; font-display: block; }
+
+:root {
+  --ice: #eef2f8;
+  --vanilla: #faecd8;      /* only as print on colour */
+  --holly: #6a161c;
+  --peacock: #0a3d3a;
+  --midnight: #0d1c20;
+  --display: Anybody, 'Arial Narrow', sans-serif;
+  --serif: 'Playfair Display', 'Bodoni 72', Didot, serif;      /* only for the love note */
+  --mono: 'Martian Mono', ui-monospace, Menlo, monospace;
+  --tile: 1200px;
+  --side: 6vw;
+}
+* { box-sizing: border-box; margin: 0; }
+html { background: var(--ice); -webkit-text-size-adjust: 100%; }
+body { font: 500 15px/1.55 var(--mono); color: var(--midnight); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+::selection { background: var(--holly); color: var(--vanilla); }
+#page { position: relative; overflow: clip; background: var(--ice) url(img/snow.webp) 0 0 / var(--tile) var(--tile); }
+.dye { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.emblem { display: block; fill: currentColor; }
+
+/* Opening */
+.hero { position: relative; height: 100svh; min-height: 560px; overflow: clip; }
+.hero > :not(.snow) { visibility: hidden; }
+.ready .hero > :not(.snow) { visibility: visible; }
+.flake { position: absolute; inset: 0; width: 100%; height: 100%; }
+h1 {
+  position: absolute; left: var(--side); right: var(--side); bottom: calc(126px + env(safe-area-inset-bottom));
+  font: 800 min(27vw, 13.6svh)/.8 var(--display); letter-spacing: -.03em;
+  color: var(--holly); mix-blend-mode: multiply;
+}
+.line { display: block; width: max-content; white-space: nowrap; }
+.tag {
+  position: absolute; left: var(--side); right: var(--side); bottom: calc(24px + env(safe-area-inset-bottom)); height: 80px; padding: 12px;
+  display: flex; gap: 14px; background: var(--midnight); color: var(--vanilla); box-shadow: 3px 5px 9px rgb(38 58 92 / .42);
+}
+.tag .emblem { width: 56px; height: 56px; flex: none; }
+.bow, .thing, .hat, .bells { cursor: pointer; will-change: transform; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.tag .bow { position: absolute; right: -20px; top: -28px; width: 120px; height: 120px; filter: drop-shadow(2px 4px 3px rgb(3 9 12 / .55)); }
+.tag dl { flex: 1; min-width: 0; margin-right: 96px; display: grid; grid-template-columns: max-content 1fr; column-gap: 10px; align-content: space-between; align-items: baseline; }
+.tag dt { font-size: 13px; line-height: 1; }
+.tag dd { font: 800 25px/1 var(--display); font-stretch: 110%; width: max-content; white-space: nowrap; }
+.snow, .floor { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+/* Cards. The text is real text; snow.js reads it and presses it into the snow with the colour in --ink. */
+.day { padding: 12svh 0 6svh; }
+.card { position: relative; padding: 48px 7vw 70px; }
+.paper {
+  position: relative; width: 75vw; padding: 6vw 6vw 59vw; background: #f6f8fc; font-variant-ligatures: none;
+  --ink: var(--midnight);
+}
+.card:nth-child(even) .paper { margin-left: auto; }
+.paper > :not(.hours) { color: var(--ink); }
+.time { --ink: var(--accent); width: max-content; font: 800 18vw/.82 'Anybody Narrow', var(--display); letter-spacing: -.02em; }
+.paper h2 { font: 800 clamp(30px, 8.8vw, 52px)/.98 'Anybody Narrow', var(--display); letter-spacing: -.01em; margin: 1.05em 0 .6em; hyphens: manual; text-wrap: balance; }
+.text { --press: .5; max-width: 34ch; text-wrap: pretty; }
+/* One square for every hour of the day. The large one is the hour of this card. */
+.hours { position: absolute; left: 6vw; bottom: 6vw; display: grid; grid-template-columns: repeat(6, 3.4vw); grid-auto-rows: 3.4vw; place-items: center; }
+.card:nth-child(even) .hours { left: auto; right: 6vw; }
+.hours i { width: 30%; height: 30%; background: var(--ink); }
+.hours .now { --ink: var(--accent); width: 100%; height: 100%; }
+/* The object lies on a field of colour that runs off the edge of the screen. */
+.slab { position: absolute; left: 42vw; right: -60px; bottom: 34px; height: 58vw; background: var(--accent); }
+.card:nth-child(even) .slab { left: -60px; right: 42vw; }
+.thing { position: absolute; right: 3vw; bottom: calc(34px + 3.5vw); width: 51vw; height: 51vw; object-fit: contain; filter: drop-shadow(3px 5px 3px rgb(3 9 12 / .5)) drop-shadow(12px 20px 14px rgb(3 9 12 / .5)); }
+.card:nth-child(even) .thing { right: auto; left: 3vw; }
+.open {
+  position: absolute; left: 7vw; top: 48px; width: 75vw; border: 0; background: none; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.card:nth-child(even) .open { left: auto; right: 7vw; }
+.open:focus-visible, .sound:focus-visible { outline: 3px solid var(--holly); outline-offset: 6px; }
+.card:not(.opened) :is(.paper, .thing, .floor, .slab) { visibility: hidden; }
+.pressed :is(.paper, .slab, .hours i) { background: none; }
+.pressed .paper > :not(.hours) { color: transparent; }
+
+/* Tree */
+.tree { height: 260svh; position: relative; }
+.stage { position: sticky; top: 0; height: 100svh; overflow: clip; }
+.stage canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: pan-y; }
+.date { position: absolute; inset: 0 var(--side); display: flex; flex-direction: column; justify-content: space-between; padding: 7svh 0 2.5svh; font: 800 min(72vw, 40svh)/.76 var(--display); letter-spacing: -.03em; filter: drop-shadow(1.5px 2px 0 #fff); }
+.date span { display: block; width: max-content; padding: .04em 0; background: linear-gradient(rgb(112 146 194 / .44) 0 0), url(img/snow.webp) 0 0 / var(--tile) var(--tile); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* Ending */
+.note { --end: calc(40px + env(safe-area-inset-bottom)); --seal: 34vw; --lip: 12px; position: relative; padding: 46vw var(--side) var(--end); color: var(--vanilla); }
+.note > :not(.dye) { position: relative; }
+/* The hat lies on the pattern where the snow turns red, above the first words. */
+.note .hat { position: absolute; left: 2vw; top: -21vw; width: 56vw; height: 56vw; filter: drop-shadow(3px 5px 3px rgb(3 9 12 / .5)) drop-shadow(10px 16px 12px rgb(3 9 12 / .5)); }
+#note { font: 500 15.5vw/1.04 var(--serif); letter-spacing: -.038em; }
+#note .heart { width: .56em; height: .5em; margin-left: .04em; fill: currentColor; vertical-align: .02em; }
+#note span { display: block; width: max-content; white-space: nowrap; }
+.close { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-top: 15vw; }
+.signature { font: 500 min(27px, 5.8vw)/1.14 var(--serif); letter-spacing: -.02em; white-space: pre; }
+.seal { position: relative; flex: none; width: var(--seal); height: var(--seal); }
+.seal .emblem { width: 100%; height: 100%; }
+.ring { position: absolute; left: -9%; top: -12%; width: 118%; height: 118%; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+.ring:focus-visible { outline: 3px solid var(--vanilla); outline-offset: -4px; }
+.found .ring:focus-visible { outline-color: var(--holly); }
+.bells { display: block; width: 100%; height: 100%; transform-origin: 50% 12%; filter: drop-shadow(2px 4px 3px rgb(3 9 12 / .5)) drop-shadow(6px 12px 9px rgb(3 9 12 / .45)); }
+/* Behind the bells. The door already lies below the end of the page; opening it only makes the page longer.
+   --door is the height of the white field, measured in app.js. */
+#last { height: calc(100% + var(--door, 0px)); }
+.note .door { position: absolute; left: 0; right: 0; bottom: calc(-1 * var(--door, 0px)); height: calc(var(--door, 0px) + var(--seal) + var(--end) + 120px); visibility: hidden; pointer-events: none; }
+.secret { --ink: var(--holly); position: absolute; left: calc(var(--side) - var(--lip)); right: calc(var(--side) - var(--lip)); bottom: var(--end); padding: .75em .55em .8em; background: #f6f8fc; color: var(--ink); font: 800 12vw/1 'Anybody Narrow', var(--display); letter-spacing: -.01em; font-variant-ligatures: none; }
+.secret span { display: block; width: max-content; white-space: nowrap; }
+.note.found { padding-bottom: calc(var(--end) + var(--door)); }
+.found #last { height: 100%; }
+.found .door { bottom: 0; visibility: visible; }
+.pressed .found .seal .emblem { visibility: hidden; }
+.pressed .secret { background: none; color: transparent; }
+.moving #note span { clip-path: inset(-20% 100% -20% 0); transition: clip-path 1.1s cubic-bezier(.16, 1, .3, 1) var(--after); }
+.moving .written #note span { clip-path: inset(-20% -5% -20% 0); }
+
+.powder { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.sound {
+  position: fixed; right: 12px; top: calc(12px + env(safe-area-inset-top)); padding: 0 14px; min-height: 44px;
+  border: 0; border-radius: 0; background: var(--midnight); font: inherit; font-size: 13px; color: var(--vanilla); cursor: pointer;
+}
+
+@media (min-width: 800px) {
+  :root { --side: 4vw; --edge: max(48px, calc(50vw - 560px)); --paper: min(460px, 50vw); --beside: calc(var(--edge) + var(--paper) + 36px); --thing: min(400px, 100vw - var(--beside) - 40px); }
+  h1 { bottom: 6svh; font-size: min(13.5vw, 24svh); display: grid; grid-template-columns: max-content max-content; column-gap: .16em; }
+  .line:last-child { grid-column: 1 / -1; }
+
+  .tag { left: auto; bottom: calc(6svh + 6px); width: 420px; height: 104px; padding: 14px; gap: 18px; }
+  .tag .emblem { width: 76px; height: 76px; }
+  .tag .bow { right: -34px; top: -38px; width: 161px; height: 161px; }
+  .tag dl { margin-right: 126px; }
+  .tag dd { font-size: 31px; }
+  .card { padding: 72px var(--edge) 100px; }
+  .card + .card { margin-top: -6svh; }
+  .paper { width: var(--paper); min-height: 620px; padding: 40px 40px 170px; }
+  .time { font-size: 110px; }
+  .text { font-size: 17px; }
+  .hours { left: 40px; bottom: 40px; grid-template-columns: repeat(12, 24px); grid-auto-rows: 24px; }
+  .card:nth-child(even) .hours { right: 40px; }
+  .slab { left: var(--beside); right: -60px; bottom: 58px; height: 430px; }
+  .card:nth-child(even) .slab { left: -60px; right: var(--beside); }
+  .thing { width: var(--thing); height: var(--thing); bottom: calc(273px - var(--thing) / 2); right: auto; left: calc(var(--beside) + min(48px, (100vw - var(--beside) - var(--thing)) / 2)); }
+  .card:nth-child(even) .thing { left: auto; right: calc(var(--beside) + min(48px, (100vw - var(--beside) - var(--thing)) / 2)); }
+  .open { left: var(--edge); top: 72px; width: var(--paper); }
+  .card:nth-child(even) .open { right: var(--edge); }
+  .note { --end: 56px; --seal: 220px; --lip: 22px; padding: calc(100vw * 8 / 56 + 110px) var(--side) var(--end); }
+  .secret { font-size: 90px; }
+  .note .hat { --hat: min(440px, 34vw); left: calc(var(--side) - 14px); top: calc(100vw * 4 / 56 - var(--hat) / 2); width: var(--hat); height: var(--hat); }
+  .close { margin-top: 90px; }
+  .signature { font-size: 42px; }
+}
+/* Tablets and small windows: the tag moves below the headline. */
+@media (min-width: 800px) and (max-width: 1099px) {
+  h1 { bottom: calc(6svh + 140px); }
+}
+/* Side by side only where the tree leaves room; upright screens keep one number above and one below it. */
+@media (min-width: 800px) and (orientation: landscape) {
+  .date { flex-direction: row; align-items: center; padding: 0; font-size: 88svh; }
+}
