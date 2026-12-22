@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#eef2f8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>merry christmas mon bébé</title>
+<link rel="icon" href="img/flake.webp">
+<link rel="preload" href="fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="page">
+  <header class="hero" id="hero">
+    <canvas class="dye" id="field" aria-hidden="true"></canvas>
+    <canvas class="flake" id="flake" aria-hidden="true"></canvas>
+    <h1 lang="en">
+      <span class="line">merry</span>
+      <span class="line">christmas</span>
+      <span class="line" lang="fr">mon bébé</span>
+    </h1>
+    <div class="tag" id="tag" lang="en">
+      <dl><dt>To:</dt><dd id="to"></dd><dt>From:</dt><dd id="from"></dd></dl>
+      <img class="bow" src="img/schleife.webp" alt="">
+    </div>
+    <canvas class="snow" id="gust" aria-hidden="true"></canvas>
+  </header>
+
+  <section class="day" id="day" aria-label="Unser Tag"></section>
+
+  <section class="tree" id="tree">
+    <div class="stage">
+      <p class="date" id="date"></p>
+      <canvas id="dots" role="img" aria-label="Ein Weihnachtsbaum aus grünen Pixeln"></canvas>
+    </div>
+  </section>
+
+  <footer class="note">
+    <canvas class="dye" id="last" aria-hidden="true"></canvas>
+    <img class="hat" src="img/muetze.webp" alt="">
+    <div class="door" id="door" inert><p class="secret" id="secret"></p><canvas class="floor" aria-hidden="true"></canvas><canvas class="snow" aria-hidden="true"></canvas></div>
+    <p id="note"></p>
+    <div class="close" id="close"><p class="signature" id="signature"></p></div>
+  </footer>
+</main>
+<canvas class="powder" id="powder" aria-hidden="true"></canvas>
+<button class="sound" id="sound" type="button" hidden>Ton aus</button>
+<script src="content.js"></script>
+<script src="graphic.js"></script>
+<script src="snow.js"></script>
+<script src="tree.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
