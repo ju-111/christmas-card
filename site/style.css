@@ -20,6 +20,7 @@
 }
 * { box-sizing: border-box; margin: 0; }
 html { background: var(--ice); -webkit-text-size-adjust: 100%; }
+html.covered { overflow: hidden; scrollbar-gutter: stable; touch-action: none; }      /* until the first touch */
 body { font: 500 15px/1.55 var(--mono); color: var(--midnight); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
 ::selection { background: var(--holly); color: var(--vanilla); }
 #page { position: relative; overflow: clip; background: var(--ice) url(img/snow.webp) 0 0 / var(--tile) var(--tile); }

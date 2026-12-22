@@ -181,11 +181,14 @@
 
   /* ---------- opening gust ---------- */
   const hero = $('hero');
-  const gust = { canvas: $('gust'), press: 0, t: 0, clock: 0, span: 2.9, linear: true, seed: 5, mark: null, done: false, card: [0, 0, 1, 1], thing: [0, 0, 1, 1] };
+  const gust = { canvas: $('gust'), press: 0, t: 0, clock: 0, span: 5.8, linear: true, seed: 5, mark: null, done: false, card: [0, 0, 1, 1], thing: [0, 0, 1, 1] };
   function setGust() {
-    gust.w = hero.offsetWidth; gust.h = hero.offsetHeight; gust.x = 0; gust.y = 0; gust.scale = Math.min(dpr, innerWidth < 800 ? 1.75 : 1);
+    gust.w = hero.offsetWidth; gust.h = hero.offsetHeight; gust.x = 0; gust.y = 0; gust.scale = Math.min(dpr, innerWidth < 800 ? 1.75 : 1); gust.fine = clamp(dpr, 1, 2);
     const a = -.62; gust.dir = [Math.cos(a), Math.sin(a)]; gust.tap = [-90, gust.h + 90];
     gust.reach = (gust.w + 90) * gust.dir[0] + (-gust.h - 90) * gust.dir[1] + 190;
+    // The only thing to see before the first touch. It is pressed into the snow and blown away with it.
+    const [c, x] = sheet(gust); x.font = '500 18px "Martian Mono", monospace'; x.textAlign = 'center'; x.fillStyle = '#6a161c'; x.fillText('antippen', gust.w / 2, gust.h / 2);
+    Snow.forget(gust.mark); gust.mark = Snow.text(c);
   }
 
   // Where the letters of the headline really begin: tall letters such as the h rise above their line box.
@@ -287,7 +290,7 @@
     for (let i = 0; i < 34; i++) hiss(t + Math.random() ** 1.6 * 1.3, .03 + Math.random() * .05, 'bandpass', 900 + Math.random() * 2200, 1500, 700, 1.4, .05 + Math.random() * .09, .15);
   }
   // Recorded sounds: loaded with the page, unpacked at the first tap. The same sound never plays twice at once.
-  const clips = {}; for (const name of [C.ring, C.hat, ...C.cards.map((c) => c.sound)]) if (name) clips[name] = { data: fetch(name).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null) };
+  const clips = {}; for (const name of [C.snow, C.ring, C.hat, ...C.cards.map((c) => c.sound)]) if (name) clips[name] = { data: fetch(name).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null) };
   function unpack(clip) {
     clip.sound = clip.data.then((data) => data && new Promise((done) => { audio.decodeAudioData(data, done, () => done(null)); }));
   }
@@ -321,8 +324,8 @@
     if (y < hero.offsetHeight) {
       drawFlake(y, calm ? 0 : time);
       const age = begun ? (now - begun) / 1000 : 9, gone = clamp(y / (hero.offsetHeight * .8));
-      field.draw(calm ? 1 : clamp((age - 1.1) / 1.7) * (1 - gone * .9));
-      if (!calm) stretchHeadline(clamp((age - .7) / 1.5), gone);
+      field.draw(calm ? 1 : clamp((age - 2.2) / 3.4) * (1 - gone * .9));
+      if (!calm) stretchHeadline(clamp((age - 1.4) / 3), gone);
     }
     if (Snow) {
       if (begun && !gust.done) {
@@ -395,6 +398,9 @@
     ending.resize(snowImage, 0, note.offsetTop, innerWidth / (innerWidth < 800 ? 24 : 56), false);
     sizeFlake(); sizePowder(); tree.resize(snowImage, flake, shadow, TILE, balls, gifts); if (Snow) { if (!begun) { setGust(); Snow.draw(gust); } cards.forEach(measure); measureDoor(); }
   }
+  // The page stays under its snow until it is touched. Sound has to be unlocked within the touch itself.
+  const root = document.documentElement; root.classList.add('covered');
+  const firstTouch = new Promise((go) => { const touches = ['touchend', 'click', 'keydown'], on = () => { touches.forEach((t) => removeEventListener(t, on)); unlockSound(); go(); }; touches.forEach((t) => addEventListener(t, on)); });
   const load = (img, src) => new Promise((done) => { img.onload = img.onerror = done; img.src = src; });
   const snowImage = new Image(), balls = [new Image(), new Image()], gifts = new Image();
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -403,9 +409,14 @@
     if (Snow) Snow.setSnow(snowImage); else cards.forEach((c) => { c.el.classList.add('opened'); c.paper.inert = false; c.button.remove(); });
     makeShadow(); layout();
     document.documentElement.classList.add('ready'); document.documentElement.classList.toggle('moving', !calm); document.documentElement.classList.toggle('pressed', !!Snow);
-    if (!Snow || calm) { gust.done = true; gust.canvas.remove(); } else { await wait(500); begun = performance.now(); }
+    if (!Snow || calm) { gust.done = true; gust.canvas.remove(); root.classList.remove('covered'); }
     // iPhone toolbars change the height while scrolling, so only a new width counts as a resize.
     let width = innerWidth; addEventListener('resize', () => { if (innerWidth && innerWidth !== width) { width = innerWidth; layout(); } });
+    if (!gust.done) {
+      await firstTouch; root.classList.remove('covered'); begun = performance.now();
+      // Should the browser hold the sound back, it is left out rather than played too late.
+      audio?.resume().then(() => { if (performance.now() - begun < 800) play(C.snow, .42); });
+    }
     requestAnimationFrame((n) => { last = n; frame(n); });
   });
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
