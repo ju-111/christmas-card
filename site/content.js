@@ -42,6 +42,8 @@ window.CONTENT = {
   music: 'musik.mp3',
   // The snow that is blown away when the page is touched for the first time.
   snow: 'snow.mp3',
+  // Santa flies past after five full turns of the large snowflake.
+  santa: 'santa.mp3',
   // The sounds of the bells and of the hat.
   ring: 'ring.mp3',
   hat: 'hohoho.mp3',

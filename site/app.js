@@ -204,28 +204,51 @@
   /* ---------- chrome snowflake ---------- */
   const flakeCanvas = $('flake'), fx = flakeCanvas.getContext('2d'), flake = new Image(), shadow = document.createElement('canvas');
   let fw, fh, fs, size, turn = -.5;
+  // Every sideways swipe pushes the snowflake a little faster. Five full turns call the snowstorm.
+  const smear = [document.createElement('canvas'), document.createElement('canvas')], TURNS = 5; let spin = 0, spun = 0, hold = null;
+  const grip = (e) => { const b = flakeCanvas.getBoundingClientRect(), x = e.clientX - b.left - fw * .66, y = e.clientY - b.top - fh * .045; return { angle: Math.atan2(y, x), far: Math.hypot(x, y) }; };
+  flakeCanvas.addEventListener('pointerdown', (e) => { const g = grip(e); if (g.far < size * .56) { hold = g.angle; flakeCanvas.setPointerCapture(e.pointerId); } });
+  flakeCanvas.addEventListener('pointermove', (e) => {
+    const g = grip(e); flakeCanvas.style.cursor = hold !== null ? 'grabbing' : g.far < size * .56 ? 'grab' : ''; if (hold === null) return;
+    const d = Math.atan2(Math.sin(g.angle - hold), Math.cos(g.angle - hold)) * Math.min(1, g.far / 90); hold = g.angle;
+    turn += d; spun += d; if (!calm) spin = clamp(spin + d * 5, -24, 24);
+  });
+  for (const t of ['pointerup', 'pointercancel']) flakeCanvas.addEventListener(t, () => { hold = null; });
+  function whirl(dt) {
+    turn += spin * dt; spun += spin * dt; spin *= Math.exp(-.35 * dt);
+    if (Math.abs(spun) >= TURNS * 2 * Math.PI) { spun = 0; startStorm(); }
+  }
+  // Motion blur: the picture is averaged with itself, turned by half the way, then a quarter and so on. Six rounds are as smooth as 64 exposures.
+  function blurred(arc) {
+    let [a, b] = smear; const n = a.width, stamp = (to, img, angle, alpha) => { const x = to.getContext('2d'); x.setTransform(1, 0, 0, 1, n / 2, n / 2); x.rotate(angle); x.globalAlpha = alpha; x.globalCompositeOperation = 'lighter'; x.drawImage(img, -n / 2, -n / 2, n, n); };
+    const wipe = (c) => { const x = c.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, n, n); };
+    wipe(a); stamp(a, flake, 0, 1);
+    for (let k = 0, step = arc / 4; k < 6; k++, step /= 2) { wipe(b); stamp(b, a, -step, .5); stamp(b, a, step, .5); [a, b] = [b, a]; }
+    return a;
+  }
   function sizeFlake() {
     fw = hero.offsetWidth; fh = hero.offsetHeight; fs = Math.min(dpr, 2);
     flakeCanvas.width = fw * fs; flakeCanvas.height = fh * fs;
     // As large as it can be without its tips turning into the headline.
     size = Math.min(fw * 2.3, (headlineTop() - headlineGap() * .8 - fh * .045) * 2 / .95);
+    for (const c of smear) c.width = c.height = Math.min(1000, Math.round(size * fs / 2));
   }
-  function makeShadow() {
+  function makeShadow(shadow, img) {
     shadow.width = shadow.height = 96; const x = shadow.getContext('2d');
-    x.drawImage(flake, 6, 6, 84, 84); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#10243a'; x.fillRect(0, 0, 96, 96);
+    x.drawImage(img, 6, 6, 84, 84); x.globalCompositeOperation = 'source-in'; x.fillStyle = '#10243a'; x.fillRect(0, 0, 96, 96);
   }
   function drawFlake(y, time) {
     if (y > fh || !flake.width) return;
     const angle = turn, cx = fw * .66, cy = fh * .045 - y * .12;
     fx.setTransform(fs, 0, 0, fs, 0, 0); fx.clearRect(0, 0, fw, fh);
-    const place = (img, dx, dy, s) => { fx.save(); fx.translate(cx + dx, cy + dy); fx.rotate(angle); fx.drawImage(img, -s / 2, -s / 2, s, s); fx.restore(); };
-    place(flake, 0, 0, size);
+    const place = (img, dx, dy, s, more = 0) => { fx.save(); fx.translate(cx + dx, cy + dy); fx.rotate(angle + more); fx.drawImage(img, -s / 2, -s / 2, s, s); fx.restore(); };
+    const arc = Math.min(.8, Math.abs(spin) * .03), soft = arc > .03; place(soft ? blurred(arc) : flake, 0, 0, size);
     // The glint stays put in the room while the chrome turns beneath it.
     const sweep = ((time * .11 + y * .0016) % 1) * 1.7 - .35, gx = fw * sweep;
     const g = fx.createLinearGradient(gx - fw * .26, 0, gx + fw * .26, fw * .22);
     g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, 'rgba(255,255,255,.95)'); g.addColorStop(1, 'rgba(255,255,255,0)');
     fx.globalCompositeOperation = 'source-atop'; fx.globalAlpha = .45; fx.fillStyle = g; fx.fillRect(0, 0, fw, fh);
-    fx.globalCompositeOperation = 'destination-over'; fx.globalAlpha = .42; place(shadow, size * .026, size * .042, size * 1.143);
+    fx.globalCompositeOperation = 'destination-over'; for (const k of soft ? [-1, 0, 1] : [0]) { fx.globalAlpha = soft ? .16 : .42; place(shadow, size * .026, size * .042, size * 1.143, k * arc / 3); }
     fx.globalAlpha = 1; fx.globalCompositeOperation = 'source-over';
   }
 
@@ -249,7 +272,49 @@
     }
     puffs = puffs.filter((p) => (p.age += dt) < p.life);
     for (const p of puffs) { const d = Math.exp(-3 * dt); p.vx *= d; p.vy = p.vy * d + 90 * dt; p.x += p.vx * dt; p.y += p.vy * dt; grain(p.x, p.y, p.r, 1 - p.age / p.life); }
-    px.globalAlpha = 1;
+    px.globalAlpha = 1; if (storm.start) drawStorm(dt, time);
+  }
+
+  /* ---------- snowstorm with Santa ---------- */
+  const storm = { start: 0, flakes: [], clouds: [], rung: false }, santa = new Image(), santaShadow = document.createElement('canvas'), haze = document.createElement('canvas'), streak = document.createElement('canvas');
+  // One flying flake: a soft round head with a tail that thins out, and its blue shade below.
+  { streak.width = 96; streak.height = 32; const x = streak.getContext('2d');
+    for (const [dy, ink] of [[3, '118,140,176'], [0, '255,255,255']]) for (let i = 44; i >= 0; i--) { const k = 1 - i / 45, r = 12 * k ** .7, g = x.createRadialGradient(82 - i * 1.7, 14 + dy, 0, 82 - i * 1.7, 14 + dy, r); g.addColorStop(0, `rgba(${ink},${.30 * k})`); g.addColorStop(.55, `rgba(${ink},${.16 * k})`); g.addColorStop(1, `rgba(${ink},0)`); x.fillStyle = g; x.fillRect(0, 0, 96, 32); } }
+  { haze.width = haze.height = 128; const x = haze.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(236,242,250,.8)'); g.addColorStop(.5, 'rgba(236,242,250,.38)'); g.addColorStop(1, 'rgba(236,242,250,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); }
+  santa.onload = () => makeShadow(santaShadow, santa); santa.src = 'img/santa.webp';
+  function startStorm() {
+    if (storm.start || calm) return; const r = Math.random;
+    storm.start = performance.now(); storm.rung = false;
+    // Everything waits to the left of the page, so the storm arrives as a front and wanders across.
+    storm.flakes = Array.from({ length: pw < 800 ? 420 : 800 }, () => ({ x: -20 - r() * pw * 1.2, y: (r() * 1.35 - .35) * ph, z: .3 + r() ** 3 * 1.0, p: r() * 6 })).sort((a, b) => a.z - b.z);
+    storm.clouds = Array.from({ length: 9 }, (_, i) => ({ x: -(.4 + i * .28) * Math.max(pw, 700), y: r() * ph, s: (.7 + r() * .7) * Math.max(ph, pw) * .8, v: .8 + r() * .5 }));
+  }
+  function drawStorm(dt, time) {
+    const age = (performance.now() - storm.start) / 1000, blowing = age < 5, pace = pw < 800 ? .8 : 1.5, gusty = 1 + .3 * Math.sin(time * 1.9); let left = 0;
+    for (const c of storm.clouds) { c.x += 520 * pace * c.v * gusty * dt; if (c.x < pw + c.s) { left++; px.drawImage(haze, c.x - c.s / 2, c.y - c.s / 2, c.s, c.s); } }
+    const drift = (list) => {
+      for (const f of list) {
+        const vx = (480 + 620 * f.z) * pace * gusty, vy = 70 + 150 * f.z + Math.sin(time * 2.6 + f.p) * 110; f.x += vx * dt; f.y += vy * dt;
+        if (f.x > pw + 60) { if (!blowing) continue; f.x = -30 - Math.random() * 120; f.y = (Math.random() * 1.35 - .35) * ph; } left++;
+        // Small flakes are sharp and short, those close to the eye large, long and out of focus.
+        const v = Math.hypot(vx, vy), high = 2.2 + f.z ** 2 * 5.5, long = high + v * .026;
+        px.save(); px.translate(f.x, f.y); px.rotate(Math.atan2(vy, vx)); px.globalAlpha = f.z > 1.1 ? .6 : .95; px.drawImage(streak, -long, -high / 2, long, high); px.restore();
+      }
+    };
+    const half = storm.flakes.findIndex((f) => f.z >= .5); drift(storm.flakes.slice(0, half));
+    fly((age - .9) / 4.9, time); drift(storm.flakes.slice(half));
+    if (age > 6 && !left) { storm.start = 0; spun = 0; }
+  }
+  // Santa crosses from the lower left to the upper right, a little slower in the middle so that one can see him.
+  function fly(t, time) {
+    if (t <= 0 || t >= 1 || !santa.width) return;
+    if (!storm.rung) { storm.rung = true; play(C.santa, .5); }
+    const s = Math.min(640, Math.max(pw * .92, 300)), p = t + .10 * Math.sin(t * 2 * Math.PI), road = pw + s * 1.1, rise = ph * (pw < 800 ? .42 : .5);
+    const x = -s * .55 + road * p, y = ph * .70 - rise * p + Math.sin(time * 3.1) * s * .014, tilt = (.62 - Math.atan2(rise, road)) * .55 + Math.sin(time * 2.3) * .022;
+    const place = (img, dx, dy, size) => { px.save(); px.translate(x + dx, y + dy); px.rotate(tilt); px.drawImage(img, -size / 2, -size / 2, size, size); px.restore(); };
+    px.globalAlpha = .3; place(santaShadow, s * .07, s * .16, s * 1.143); px.globalAlpha = 1; place(santa, 0, 0, s);
+    // Powder falls from the runners.
+    for (let i = 0; i < 2; i++) puffs.push({ x: x - s * (.40 - Math.random() * .4), y: y + s * (.36 - Math.random() * .05), vx: -60 - Math.random() * 160, vy: 20 + Math.random() * 60, r: .8 + Math.random() * 2.4, age: 0, life: .6 + Math.random() * .8 });
   }
   addEventListener('pointerup', (e) => {
     if (calm) return;
@@ -290,7 +355,7 @@
     for (let i = 0; i < 34; i++) hiss(t + Math.random() ** 1.6 * 1.3, .03 + Math.random() * .05, 'bandpass', 900 + Math.random() * 2200, 1500, 700, 1.4, .05 + Math.random() * .09, .15);
   }
   // Recorded sounds: loaded with the page, unpacked at the first tap. The same sound never plays twice at once.
-  const clips = {}; for (const name of [C.snow, C.ring, C.hat, ...C.cards.map((c) => c.sound)]) if (name) clips[name] = { data: fetch(name).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null) };
+  const clips = {}; for (const name of [C.snow, C.santa, C.ring, C.hat, ...C.cards.map((c) => c.sound)]) if (name) clips[name] = { data: fetch(name).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null) };
   function unpack(clip) {
     clip.sound = clip.data.then((data) => data && new Promise((done) => { audio.decodeAudioData(data, done, () => done(null)); }));
   }
@@ -319,7 +384,7 @@
   function frame(now) {
     const dt = Math.min(.05, (now - last) / 1000), time = now / 1000; last = now;
     const before = y; y += (scrollY - y) * (1 - Math.exp(-9 * dt)); if (dt) speed += ((y - before) / dt - speed) * (1 - Math.exp(-8 * dt));
-    if (!calm) turn += (.05 + speed * .00085) * dt;
+    if (!calm) { turn += (.05 + speed * .00085) * dt; whirl(dt); }
 
     if (y < hero.offsetHeight) {
       drawFlake(y, calm ? 0 : time);
@@ -407,7 +472,7 @@
   Promise.race([Promise.all([load(snowImage, 'img/snow.webp'), load(flake, 'img/flake.webp'), load(balls[0], 'img/kugel-chrom.webp'), load(balls[1], 'img/kugel-rot.webp'), load(gifts, 'img/geschenke.webp'), ...['800 64px Anybody', '800 64px "Anybody Narrow"', '800 64px "Anybody Wide"', '500 16px "Martian Mono"', '500 64px "Playfair Display"'].map((f) => document.fonts.load(f, 'antippen 123')), ...cards.map((c) => c.thing.complete || new Promise((r) => { c.thing.onload = c.thing.onerror = r; }))]), wait(5000)]).then(async () => {
     while (!innerWidth || !innerHeight) await wait(100);   // opened in a hidden window: there is nothing to measure yet
     if (Snow) Snow.setSnow(snowImage); else cards.forEach((c) => { c.el.classList.add('opened'); c.paper.inert = false; c.button.remove(); });
-    makeShadow(); layout();
+    makeShadow(shadow, flake); layout();
     document.documentElement.classList.add('ready'); document.documentElement.classList.toggle('moving', !calm); document.documentElement.classList.toggle('pressed', !!Snow);
     if (!Snow || calm) { gust.done = true; gust.canvas.remove(); root.classList.remove('covered'); }
     // iPhone toolbars change the height while scrolling, so only a new width counts as a resize.
