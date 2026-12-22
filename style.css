@@ -31,7 +31,7 @@ body { font: 500 15px/1.55 var(--mono); color: var(--midnight); -webkit-font-smo
 .hero { position: relative; height: 100svh; min-height: 560px; overflow: clip; }
 .hero > :not(.snow) { visibility: hidden; }
 .ready .hero > :not(.snow) { visibility: visible; }
-.flake { position: absolute; inset: 0; width: 100%; height: 100%; }
+.flake { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; }      /* sideways turns the snowflake, up and down still scrolls */
 h1 {
   position: absolute; left: var(--side); right: var(--side); bottom: calc(126px + env(safe-area-inset-bottom));
   font: 800 min(27vw, 13.6svh)/.8 var(--display); letter-spacing: -.03em;
