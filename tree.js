@@ -15,6 +15,24 @@ function createTree(canvas, calm) {
     return { y, turn: -y * TURNS * TAU, r: radius(y) + .015, size: .050 + .018 * ((i * 7) % 3) / 2, red: i % 3 === 1, swing: 0, ox: 0, oy: 0, vx: 0, vy: 0, late: i / 13 };
   });
 
+  // Fairy lights: one square pixel each, wound around the tree along the garland and once more between its turns.
+  const lights = Array.from({ length: 78 }, (_, i) => {
+    const second = i % 3 === 2, y = .575 - 1.33 * (i + .5) / 78;
+    return { y, turn: -y * TURNS * TAU + (second ? Math.PI : 0), r: radius(y) + .01, late: i / 78, beat: 1.2 + ((i * 37) % 11) * .16, phase: i * 2.4 };
+  });
+  const glow = document.createElement('canvas'); glow.width = glow.height = 64;
+  { const x = glow.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,214,140,.95)'); g.addColorStop(.22, 'rgba(255,190,104,.42)'); g.addColorStop(.55, 'rgba(255,170,84,.11)'); g.addColorStop(1, 'rgba(255,170,84,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); }
+  function shine(angle, lit) {
+    const side = Math.max(3, Math.round(cell * 1.45 * scale)) / scale;
+    for (const l of lights) {
+      const on = clamp01((lit * 1.12 - l.late) / .05), th = l.turn + angle, Z = Math.cos(th) * l.r; if (on <= 0 || Z < -.01) continue;
+      const x = cx + Math.sin(th) * l.r * S, y = cy + (l.y + TILT * Z) * S, beat = calm ? .85 : .72 + .28 * Math.sin(clock * l.beat + l.phase), s = S * (.27 + .25 * (1 - on)) * (.8 + .4 * beat);
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = on * beat; ctx.drawImage(glow, x - s / 2, y - s / 2, s, s);
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.fillStyle = beat > .8 ? '#fff6de' : '#ffe2a8'; ctx.fillRect(Math.round((x - side / 2) * scale) / scale, Math.round((y - side / 2) * scale) / scale, side, side);
+    }
+    ctx.globalAlpha = 1;
+  }
+
   // The presents are one picture, cut along the edges of its six boxes so that they can land one after another.
   const CUT = [[30, 768, 399, 758, 399, 945, 30, 945], [738, 716, 1012, 716, 1012, 945, 738, 945], [399, 608, 612, 608, 612, 612, 738, 612, 738, 945, 399, 945],
     [110, 590, 292, 590, 292, 608, 399, 608, 399, 758, 110, 768], [611, 490, 945, 490, 945, 716, 738, 716, 738, 612, 611, 612], [278, 282, 611, 282, 611, 608, 278, 608]];
@@ -22,6 +40,10 @@ function createTree(canvas, calm) {
     const at = cut.map((n, k) => (n - (k % 2 ? 122.5 : 27.5)) / 983), xs = at.filter((_, k) => k % 2 === 0), ys = at.filter((_, k) => k % 2);
     return { at, x: (Math.min(...xs) + Math.max(...xs)) / 2, y: Math.max(...ys), late: i / 6, ox: 0, oy: 0, vx: 0, vy: 0 };
   });
+  // The box at the very top can be opened, so it is the one that keeps hopping. While it is open it is missing from the pile.
+  const special = boxes[5]; let gone = false, opened = false;
+  const pileSize = () => S * .98, pileLeft = () => cx - pileSize() / 2, pileTop = () => cy + S * 1.12 - pileSize() * .822;
+  function take(away) { gone = away; opened = true; if (!away) { special.oy = -S * .42; special.vy = 0; } }
 
   const dusk = document.createElement('canvas'); dusk.width = dusk.height = 64;
   { const x = dusk.getContext('2d'), g = x.createRadialGradient(32, 32, 6, 32, 32, 32); g.addColorStop(0, 'rgba(6,16,22,.75)'); g.addColorStop(.55, 'rgba(6,16,22,.38)'); g.addColorStop(1, 'rgba(6,16,22,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); }
@@ -99,22 +121,22 @@ function createTree(canvas, calm) {
 
   // The pile stands in front of the trunk. Every box pops up a little above its place and drops onto the pile.
   function pile(progress, dt) {
-    const size = S * .98, left = cx - size / 2, up = cy + S * 1.12 - size * .822; let still = true; if (!presents.width) return;
+    const size = pileSize(), left = pileLeft(), up = pileTop(); let still = !gone; if (!presents.width) return;
     // Something inside wants to get out: one box after another gives a small hop.
-    if (!calm && progress > .92 && clock > hop) { hop = clock + .9; const b = boxes[Math.floor(clock * 1.7) % 6]; b.vy -= S * .20; b.vx += S * (b.x < .5 ? -.05 : .05); }
+    if (!calm && progress > .92 && clock > hop) { hop = clock + .9; const b = opened || Math.floor(clock * 1.7) % 3 === 0 ? boxes[Math.floor(clock * 1.7) % 6] : special; b.vy -= S * (b === special ? .42 : .20); b.vx += S * (b.x < .5 ? -.05 : .05); }
     for (const b of boxes) { spring(b, dt); b.p = clamp01((progress - .56 - b.late * .20) / .13); if (b.p < 1 || Math.abs(b.ox) + Math.abs(b.oy) > .15) still = false; }
     for (const b of boxes.slice(0, 3)) if (b.p > 0) { ctx.globalAlpha = b.p * .75; ctx.drawImage(dusk, left + (b.x - .215) * size, up + (b.y - .085) * size, size * .47, size * .15); }
     ctx.globalAlpha = 1;
     if (still) { ctx.drawImage(presents, left, up, size, size); return; }
     for (const b of boxes) {
-      if (b.p <= 0) continue; const grow = 1 + 2.2 * (b.p - 1) ** 3 + 1.2 * (b.p - 1) ** 2, bx = left + b.x * size, by = up + b.y * size;
+      if (b.p <= 0 || (gone && b === special)) continue; const grow = 1 + 2.2 * (b.p - 1) ** 3 + 1.2 * (b.p - 1) ** 2, bx = left + b.x * size, by = up + b.y * size;
       ctx.save(); ctx.translate(bx + b.ox, by - Math.abs(b.oy) - (1 - b.p) ** 2 * H * .10); ctx.rotate(b.ox * .004); ctx.scale(grow, grow); ctx.translate(-bx, -by); ctx.beginPath();
       for (let i = 0; i < b.at.length; i += 2) ctx[i ? 'lineTo' : 'moveTo'](left + b.at[i] * size, up + b.at[i + 1] * size);
       ctx.closePath(); ctx.clip(); ctx.drawImage(presents, left, up, size, size); ctx.restore();
     }
   }
 
-  function draw(progress, angle, dt) {
+  function draw(progress, angle, dt, lit = 0) {
     if (!dots) return; clock += dt;
     ctx.setTransform(scale, 0, 0, scale, 0, 0); ctx.clearRect(0, 0, W, H);
     const facets = TIERS.map((_, k) => Array.from({ length: SIDES }, (_, i) => {
@@ -149,6 +171,7 @@ function createTree(canvas, calm) {
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     ctx.globalCompositeOperation = 'source-atop'; ctx.drawImage(relief, 0, 0, W, H); ctx.globalCompositeOperation = 'source-over';
 
+    if (lit > 0) shine(angle, lit);
     const front = baubles.filter((b) => Math.cos(b.turn + angle) > 0).sort((p, q) => Math.cos(p.turn + angle) - Math.cos(q.turn + angle));
     for (const b of front) hang(b, angle, progress);
 
@@ -161,6 +184,8 @@ function createTree(canvas, calm) {
       const place = (img, dx, dy, size) => { ctx.save(); ctx.translate(cx + dx, y + dy); ctx.rotate(angle * .45); ctx.drawImage(img, -size / 2, -size / 2, size, size); ctx.restore(); };
       ctx.globalAlpha = .42 * p; place(topShadow, s * .035, s * .055, s * 1.143); ctx.globalAlpha = Math.min(1, p * 3); place(top, 0, 0, s); ctx.globalAlpha = 1;
     }
+    // Together the lights warm the snow behind the tree.
+    if (lit > 0) { const s = S * 3.6; ctx.globalCompositeOperation = 'destination-over'; ctx.globalAlpha = .9 * lit; ctx.drawImage(glow, cx - s / 2, cy - s / 2, s, s); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
   }
   // Tapping blows the tree apart. Springs pull it back together.
   function burst(x, y) {
@@ -169,5 +194,7 @@ function createTree(canvas, calm) {
     for (const b of baubles) { push(b, cx, cy + b.y * S, 900); b.swing = 1; }
     for (const b of boxes) { push(b, cx + (b.x - .5) * S, cy + (b.y + .2) * S, 420); b.vy -= S * (.35 + Math.random() * .5); }
   }
-  return { resize, draw, burst };
+  // Where the pile and its top box are, measured from the corner of the canvas.
+  const places = () => { const z = pileSize(); return { pile: [pileLeft(), pileTop() + z * .16, z, z * .68], box: [pileLeft() + z * .4313, pileTop() + z * .3337, z * .3398] }; };
+  return { resize, draw, burst, places, take };
 }

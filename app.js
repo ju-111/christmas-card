@@ -4,6 +4,7 @@
   const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
   const ease = (t) => 1 - (1 - t) ** 3;
   const page = $('page');
+  const TILE = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tile'));
 
   /* ---------- content ---------- */
   $('to').textContent = C.to; $('from').textContent = C.from;
@@ -355,7 +356,7 @@
     for (let i = 0; i < 34; i++) hiss(t + Math.random() ** 1.6 * 1.3, .03 + Math.random() * .05, 'bandpass', 900 + Math.random() * 2200, 1500, 700, 1.4, .05 + Math.random() * .09, .15);
   }
   // Recorded sounds: loaded with the page, unpacked at the first tap. The same sound never plays twice at once.
-  const clips = {}; for (const name of [C.snow, C.santa, C.ring, C.hat, ...C.cards.map((c) => c.sound)]) if (name) clips[name] = { data: fetch(name).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null) };
+  const clips = {}; for (const name of [C.snow, C.santa, C.memo, C.ring, C.hat, ...C.cards.map((c) => c.sound)]) if (name) clips[name] = { data: fetch(name).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null) };
   function unpack(clip) {
     clip.sound = clip.data.then((data) => data && new Promise((done) => { audio.decodeAudioData(data, done, () => done(null)); }));
   }
@@ -374,6 +375,63 @@
 
   /* ---------- tree ---------- */
   const treeCanvas = $('dots'), tree = createTree(treeCanvas, calm); let treeAngle = 0;
+  // Once all three cards are open it gets dark and the lights of the tree go on.
+  let lit = 0, evening = false;
+  const dusk = createDye($('dusk'), '#5f7c8c', TILE, (cols, rows) => (c, r) => (r < 8 && !bit(c, 7 - r) || r > rows - 9 && !bit(c, r - rows + 8) ? -1 : clamp(Math.hypot((c + .5) / cols - .5, ((r + .5) / rows - .5) * 1.2) * 1.1) * .75 + speckle(c, r) * .25));
+
+  /* ---------- the present that can be opened ---------- */
+  const gift = $('gift'), treat = { el: $('treat'), us: $('treat').querySelector('.us'), box: $('treat').querySelector('.box'), back: $('treat').querySelector('.back'), start: 0, end: 0, burst: false, from: [0, 0, 0] };
+  const pieces = [...treat.box.children]; treat.us.src = C.gift; treat.sway = sway(treat.us, '50% 88%', 1.2, 6, 1.5);
+  // The colour spreads outwards from the present.
+  const wrap = createDye(treat.el.querySelector('.dye'), '#0a3d3a', TILE, (cols, rows) => (c, r) => clamp(Math.hypot((c + .5) / cols - .5, (r + .5) / rows * 1.3 - .9) / 1.05) * .8 + speckle(c, r) * .2);
+  function placeGift() {
+    const { pile } = tree.places(), box = treeCanvas; ['left', 'top', 'width', 'height'].forEach((k, i) => { gift.style[k] = pile[i] + (i === 0 ? box.offsetLeft : i === 1 ? box.offsetTop : 0) + 'px'; });
+  }
+  function openGift() {
+    if (treat.start) return; unlockSound();
+    const b = treeCanvas.getBoundingClientRect(), [x, y, s] = tree.places().box; treat.from = [b.left + x - innerWidth / 2, b.top + y - innerHeight / 2, s];
+    treat.el.hidden = false; treat.start = performance.now(); treat.end = 0; treat.burst = false; treat.top = scrollY; tree.take(true); page.inert = true;
+    wrap.resize(snowImage, 0, 0, innerWidth / (innerWidth < 800 ? 16 : 40), false); treat.us.style.visibility = treat.back.style.visibility = 'hidden'; treat.box.style.visibility = '';
+    if (calm) { burstGift(); wrap.draw(1); treat.back.focus({ preventScroll: true }); } else stepGift(treat.start, 0);
+  }
+  function burstGift() {
+    treat.burst = true; treat.us.style.visibility = treat.back.style.visibility = ''; if (calm) treat.box.style.visibility = 'hidden';
+    whoosh(); sayMemo(); if (calm) return;
+    for (let i = 0; i < 150; i++) { const a = Math.random() * 6.28, v = 120 + Math.random() * 900; puffs.push({ x: innerWidth / 2 + Math.cos(a) * 40, y: innerHeight * .47 + Math.sin(a) * 40, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 160, r: 1 + Math.random() ** 2 * 5, age: 0, life: .7 + Math.random() * 1.3 }); }
+  }
+  function sayMemo() { play(C.memo, .45); if (song) { song.volume = .3; clearTimeout(treat.quiet); treat.quiet = setTimeout(() => { song.volume = 1; }, 2600); } }   // an iPhone ignores this and keeps the music as it is
+  function closeGift() {
+    if (!treat.start || treat.end || !treat.burst) return; treat.end = performance.now(); treat.back.style.visibility = treat.box.style.visibility = 'hidden'; if (calm) stepGift(treat.end + 9999, 0);
+  }
+  treat.us.addEventListener('click', (e) => { e.stopPropagation(); if (!treat.end) sayMemo(); });
+  treat.el.addEventListener('click', closeGift); gift.addEventListener('click', openGift);
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') closeGift(); });
+  addEventListener('scroll', () => { if (treat.start && Math.abs(scrollY - treat.top) > 60) closeGift(); }, { passive: true });
+  // 0 to .8 s: it flies to the middle. Until 1.7 s: it shakes more and more. Then the wrapping bursts.
+  const FLY = .8, POP = 1.7, back = (p) => 1 + 2.4 * (p - 1) ** 3 + 1.4 * (p - 1) ** 2;
+  function stepGift(now, dt) {
+    if (!treat.start) return; const t = (now - treat.start) / 1000, big = Math.min(innerWidth * .66, innerHeight * .44, 420), [x, y, s] = treat.from;
+    if (treat.end) {
+      const p = clamp((now - treat.end) / 750), q = p * p * (3 - 2 * p); wrap.draw(1 - p);
+      treat.us.style.transform = `translate3d(${x * q}px,${y * q}px,0) scale(${1 - q * .94})`;
+      if (p >= 1) { treat.start = 0; treat.el.hidden = true; page.inert = false; tree.take(false); gift.focus({ preventScroll: true }); }
+      return;
+    }
+    if (calm) return;
+    wrap.draw(clamp(t / 1.3));
+    if (t < POP) {
+      const p = ease(clamp(t / FLY)), size = s + (big - s) * p, worry = clamp((t - FLY * .8) / (POP - FLY * .8)) ** 1.5;
+      treat.box.style.width = treat.box.style.height = big + 'px'; treat.box.style.margin = `${-big / 2}px 0 0 ${-big / 2}px`;
+      treat.box.style.transform = `translate3d(${x * (1 - p) + Math.sin(t * 47) * worry * 7}px,${y * (1 - p) - Math.sin(clamp(t / FLY) * Math.PI) * 60 - innerHeight * .03 * p}px,0) rotate(${Math.sin(t * 34) * worry * 9}deg) scale(${size / big * (1 + worry * .08)})`;
+      pieces.forEach((el) => { el.style.transform = ''; el.style.opacity = 1; }); return;
+    }
+    if (!treat.burst) burstGift();
+    const p = clamp((t - POP) / 1.5), far = Math.max(innerWidth, innerHeight) * (.34 * ease(clamp(p * 3)) + .5 * p);
+    pieces.forEach((el, i) => { const a = i % 2 ? 1 : -1, b = i > 1 ? 1 : -1; el.style.transform = `translate3d(${a * far * .75}px,${b * far * .6 + p * p * innerHeight * .7}px,0) rotate(${a * b * p * 210}deg)`; });
+    if (p >= 1) { treat.box.style.visibility = 'hidden'; if (document.activeElement !== treat.back) treat.back.focus({ preventScroll: true }); }
+    treat.us.style.transform = `scale(${.25 + .75 * back(clamp((t - POP) / .7))}) rotate(${swing(treat.sway, dt)}deg)`;
+  }
+
   treeCanvas.addEventListener('click', (e) => {
     const b = treeCanvas.getBoundingClientRect(); unlockSound(); if (!calm) tree.burst(e.clientX - b.left, e.clientY - b.top);
     if (audio) hiss(audio.currentTime + .01, .7, 'bandpass', 500, 1700, 600, .7, .1, .2);
@@ -407,18 +465,20 @@
       const run = (innerHeight * .75 - tb.top) / (tb.height - innerHeight * .55);
       // On a slow device the tree is drawn on every second frame, so that scrolling stays smooth.
       pace += (dt - pace) * .05; owed += dt; skip = pace > .021 && !skip;
-      if (!skip) { tree.draw(calm ? 1 : clamp(run), treeAngle, Math.min(.05, owed)); owed = 0; }
+      if (!evening && (calm || run > .9) && cards.every((c) => c.el.classList.contains('opened'))) evening = true;
+      if (evening && lit < 1) { lit = calm ? 1 : Math.min(1, lit + dt / 2.6); dusk.draw(clamp(lit * 1.6)); }
+      gift.hidden = !calm && run < .92;
+      if (!skip && !(treat.burst && !treat.end)) { tree.draw(calm ? 1 : clamp(run), treeAngle, Math.min(.05, owed), lit); owed = 0; }
       if (!calm) digits.forEach((d, i) => { d.style.fontStretch = digitFit[i] + (NARROW - digitFit[i]) * (1 - ease(clamp(run * 1.5 - i * .3))) + '%'; });
     }
     const nb = note.getBoundingClientRect();
     if (nb.top < innerHeight * 1.05) ending.draw(calm ? 1 : clamp((innerHeight - nb.top) / (innerHeight * .62)));
     if ($('note').getBoundingClientRect().top < innerHeight * .78) writeNote();
-    if (!calm) drawPowder(dt, time, speed);
+    stepGift(now, dt); if (!calm) drawPowder(dt, time, speed);
     requestAnimationFrame(frame);
   }
 
   /* ---------- printed layer ---------- */
-  const TILE = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tile'));
   // Top right corner of the opening. Its left edge breaks up into the letters of "mon bébé".
   const field = createDye($('field'), '#0a3d3a', TILE, (cols, rows) => {
     const solid = Math.round(cols * (innerWidth < 800 ? .60 : .42)), end = Math.floor((headlineTop() - headlineGap()) / fieldCell());
@@ -461,7 +521,7 @@
     fitType(); fitSecret();
     field.resize(snowImage, 0, 0, fieldCell(), true);
     ending.resize(snowImage, 0, note.offsetTop, innerWidth / (innerWidth < 800 ? 24 : 56), false);
-    sizeFlake(); sizePowder(); tree.resize(snowImage, flake, shadow, TILE, balls, gifts); if (Snow) { if (!begun) { setGust(); Snow.draw(gust); } cards.forEach(measure); measureDoor(); }
+    sizeFlake(); sizePowder(); tree.resize(snowImage, flake, shadow, TILE, balls, gifts); placeGift(); dusk.resize(snowImage, 0, 0, innerWidth / (innerWidth < 800 ? 24 : 96), false); dusk.draw(clamp(lit * 1.6)); if (Snow) { if (!begun) { setGust(); Snow.draw(gust); } cards.forEach(measure); measureDoor(); }
   }
   // The page stays under its snow until it is touched. Sound has to be unlocked within the touch itself.
   const root = document.documentElement; root.classList.add('covered');

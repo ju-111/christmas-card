@@ -7,7 +7,10 @@
 <meta name="theme-color" content="#eef2f8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>merry christmas mon bébé</title>
-<link rel="icon" href="img/flake.webp">
+<meta name="apple-mobile-web-app-title" content="mon bébé">
+<link rel="icon" href="img/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="manifest" href="app.webmanifest">
 <link rel="preload" href="fonts/anybody.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -33,7 +36,9 @@
   <section class="tree" id="tree">
     <div class="stage">
       <p class="date" id="date"></p>
+      <canvas class="dye dusk" id="dusk" aria-hidden="true"></canvas>
       <canvas id="dots" role="img" aria-label="Ein Weihnachtsbaum aus grünen Pixeln"></canvas>
+      <button class="gift" id="gift" type="button" aria-label="Geschenk öffnen" hidden></button>
     </div>
   </section>
 
@@ -45,6 +50,12 @@
     <div class="close" id="close"><p class="signature" id="signature"></p></div>
   </footer>
 </main>
+<div class="treat" id="treat" role="dialog" aria-modal="true" aria-label="Im Geschenk" hidden>
+  <canvas class="dye" aria-hidden="true"></canvas>
+  <img class="us" alt="Wir zwei, ganz aus Chrom">
+  <div class="box" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <button class="back" type="button">zurück zum Baum</button>
+</div>
 <canvas class="powder" id="powder" aria-hidden="true"></canvas>
 <button class="sound" id="sound" type="button" hidden>Ton aus</button>
 <script src="content.js"></script>

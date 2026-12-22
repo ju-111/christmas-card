@@ -44,6 +44,9 @@ window.CONTENT = {
   snow: 'snow.mp3',
   // Santa flies past after five full turns of the large snowflake.
   santa: 'santa.mp3',
+  // The top present under the tree: the picture inside and the voice memo that plays with it.
+  gift: 'img/wir.webp',
+  memo: 'rawri.mp3',
   // The sounds of the bells and of the hat.
   ring: 'ring.mp3',
   hat: 'hohoho.mp3',
