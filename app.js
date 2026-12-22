@@ -377,7 +377,16 @@
   const treeCanvas = $('dots'), tree = createTree(treeCanvas, calm); let treeAngle = 0;
   // Once all three cards are open it gets dark and the lights of the tree go on.
   let lit = 0, evening = false;
-  const dusk = createDye($('dusk'), '#5f7c8c', TILE, (cols, rows) => (c, r) => (r < 8 && !bit(c, 7 - r) || r > rows - 9 && !bit(c, r - rows + 8) ? -1 : clamp(Math.hypot((c + .5) / cols - .5, ((r + .5) / rows - .5) * 1.2) * 1.1) * .75 + speckle(c, r) * .25));
+  // The evening light lies only around the tree, in small pixels that thin out towards the white snow.
+  const dusk = createDye($('dusk'), '#5f7c8c', TILE, (cols, rows) => {
+    const [cx, cy, S] = tree.places().frame, cell = duskCell();
+    return (c, r) => {
+      const u = Math.abs((c + .5) * cell - cx) / S, v = ((r + .5) * cell - cy) / S, side = .06 + .54 * clamp((v + .82) / 1.42);   // half the width of the tree at this height
+      const away = Math.hypot(Math.max(0, u - side), Math.max(0, -.80 - v, v - .62));
+      return away / .13 + speckle(c, r) * .8 > 1 ? -1 : clamp((.7 - v) / 1.6) * .7 + speckle(r, c) * .3;
+    };
+  });
+  const duskCell = () => Math.round(tree.places().cell * Math.min(dpr, 2)) / Math.min(dpr, 2);
 
   /* ---------- the present that can be opened ---------- */
   const gift = $('gift'), treat = { el: $('treat'), us: $('treat').querySelector('.us'), box: $('treat').querySelector('.box'), back: $('treat').querySelector('.back'), start: 0, end: 0, burst: false, from: [0, 0, 0] };
@@ -521,7 +530,7 @@
     fitType(); fitSecret();
     field.resize(snowImage, 0, 0, fieldCell(), true);
     ending.resize(snowImage, 0, note.offsetTop, innerWidth / (innerWidth < 800 ? 24 : 56), false);
-    sizeFlake(); sizePowder(); tree.resize(snowImage, flake, shadow, TILE, balls, gifts); placeGift(); dusk.resize(snowImage, 0, 0, innerWidth / (innerWidth < 800 ? 24 : 96), false); dusk.draw(clamp(lit * 1.6)); if (Snow) { if (!begun) { setGust(); Snow.draw(gust); } cards.forEach(measure); measureDoor(); }
+    sizeFlake(); sizePowder(); tree.resize(snowImage, flake, shadow, TILE, balls, gifts); placeGift(); dusk.resize(snowImage, 0, 0, duskCell(), false); dusk.draw(clamp(lit * 1.6)); if (Snow) { if (!begun) { setGust(); Snow.draw(gust); } cards.forEach(measure); measureDoor(); }
   }
   // The page stays under its snow until it is touched. Sound has to be unlocked within the touch itself.
   const root = document.documentElement; root.classList.add('covered');

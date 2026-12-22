@@ -185,7 +185,7 @@ function createTree(canvas, calm) {
       ctx.globalAlpha = .42 * p; place(topShadow, s * .035, s * .055, s * 1.143); ctx.globalAlpha = Math.min(1, p * 3); place(top, 0, 0, s); ctx.globalAlpha = 1;
     }
     // Together the lights warm the snow behind the tree.
-    if (lit > 0) { const s = S * 3.6; ctx.globalCompositeOperation = 'destination-over'; ctx.globalAlpha = .9 * lit; ctx.drawImage(glow, cx - s / 2, cy - s / 2, s, s); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
+    if (lit > 0) { const s = S * 2.5; ctx.globalCompositeOperation = 'destination-over'; ctx.globalAlpha = .6 * lit; ctx.drawImage(glow, cx - s / 2, cy - s / 2, s, s); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
   }
   // Tapping blows the tree apart. Springs pull it back together.
   function burst(x, y) {
@@ -195,6 +195,6 @@ function createTree(canvas, calm) {
     for (const b of boxes) { push(b, cx + (b.x - .5) * S, cy + (b.y + .2) * S, 420); b.vy -= S * (.35 + Math.random() * .5); }
   }
   // Where the pile and its top box are, measured from the corner of the canvas.
-  const places = () => { const z = pileSize(); return { pile: [pileLeft(), pileTop() + z * .16, z, z * .68], box: [pileLeft() + z * .4313, pileTop() + z * .3337, z * .3398] }; };
+  const places = () => { const z = pileSize(); return { frame: [cx, cy, S], cell: cell * 1.5, pile: [pileLeft(), pileTop() + z * .16, z, z * .68], box: [pileLeft() + z * .4313, pileTop() + z * .3337, z * .3398] }; };
   return { resize, draw, burst, places, take };
 }
