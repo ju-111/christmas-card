@@ -89,6 +89,24 @@ h1 {
 .date { position: absolute; inset: 0 var(--side); display: flex; flex-direction: column; justify-content: space-between; padding: 7svh 0 2.5svh; font: 800 min(72vw, 40svh)/.76 var(--display); letter-spacing: -.03em; filter: drop-shadow(1.5px 2px 0 #fff); }
 .date span { display: block; width: max-content; padding: .04em 0; background: linear-gradient(rgb(112 146 194 / .44) 0 0), url(img/snow.webp) 0 0 / var(--tile) var(--tile); -webkit-background-clip: text; background-clip: text; color: transparent; }
 
+/* In the evening light the snow turns blue, cell by cell. */
+.stage .dusk { mix-blend-mode: multiply; pointer-events: none; }
+.gift { position: absolute; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: pan-y; }
+.gift:focus-visible, .back:focus-visible { outline: 3px solid var(--holly); outline-offset: 4px; }
+
+/* The opened present. app.js moves everything in here. */
+.treat { position: fixed; inset: 0; overflow: clip; touch-action: none; }
+.treat[hidden], .gift[hidden] { display: none; }
+.us, .box { position: absolute; left: 50%; top: 50%; }
+.us { --us: min(122vw, 78svh, 860px); width: var(--us); height: var(--us); margin: calc(var(--us) / -2 - 3svh) 0 0 calc(var(--us) / -2); cursor: pointer; filter: drop-shadow(4px 7px 4px rgb(3 9 12 / .5)) drop-shadow(16px 26px 18px rgb(3 9 12 / .5)); -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.box { width: 0; height: 0; pointer-events: none; filter: drop-shadow(8px 14px 10px rgb(3 9 12 / .5)); }
+/* Four pieces of wrapping, cut along the ribbon. */
+.box i { position: absolute; inset: 0; background: url(img/paket.webp) 0 0 / 100% 100%; }
+.box i:nth-child(1) { clip-path: inset(0 51.3% 51% 0); } .box i:nth-child(2) { clip-path: inset(0 0 51% 48.5%); }
+.box i:nth-child(3) { clip-path: inset(48.8% 51.3% 0 0); } .box i:nth-child(4) { clip-path: inset(48.8% 0 0 48.5%); }
+.back { position: absolute; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); translate: -50%; padding: 0 18px; min-height: 48px; border: 0; background: var(--midnight); color: var(--vanilla); font: inherit; cursor: pointer; }
+.back:focus-visible { outline-color: var(--vanilla); }
+
 /* Ending */
 .note { --end: calc(40px + env(safe-area-inset-bottom)); --seal: 34vw; --lip: 12px; position: relative; padding: 46vw var(--side) var(--end); color: var(--vanilla); }
 .note > :not(.dye) { position: relative; }
