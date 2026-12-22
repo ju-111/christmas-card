@@ -90,7 +90,7 @@ function makeSnow() {
       float h = height(p), near = height(p + L * 5.), far = height(p + L * 17.);
       float slope = clamp((h - near) * 1.1 + (h - far) * .60, -1., 1.);
       vec3 c = snow * mix(vec3(1.), vec3(.63, .72, .84), clamp(-slope, 0., 1.)) + clamp(slope, 0., 1.) * .10;
-      if (uLinear < .5 && uTint.a < .5) c = mix(c, pressed(c, p, grainAt(p), 1.7), uPress * smoothstep(.06, .22, h));
+      if (uTint.a < .5) c = mix(c, pressed(c, p, grainAt(p), 1.7), max(uPress, uLinear) * smoothstep(.06, .22, h));
       float a = smoothstep(.07, .24, h);
       float shade = (clamp(near * smoothstep(.12, .30, near) - h, 0., 1.) * .20 + clamp(far * smoothstep(.45, .7, far) - h, 0., 1.) * .16) * (1. - a);
       float edge = mix(smoothstep(0., 7., min(p.y, uSize.y - p.y)), 1., uLinear);
